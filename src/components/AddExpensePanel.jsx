@@ -13,7 +13,6 @@ import {
   Home,
   Zap,
   MoreHorizontal,
-  IndianRupee,
   Calendar,
   Users,
   CheckSquare,
@@ -60,21 +59,26 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
 
   const [formError, setFormError] = useState('');
 
-  // Keep singlePayerId valid if members change
+  // Keep singlePayerId & selectedParticipants valid if members change
   useEffect(() => {
-    if (members.length > 0 && !members.some((m) => m.id === singlePayerId)) {
-      setSinglePayerId(members[0].id);
+    if (members.length > 0) {
+      if (!members.some((m) => m.id === singlePayerId)) {
+        setSinglePayerId(members[0].id);
+      }
+      setSelectedParticipants((prev) => {
+        const valid = prev.filter((id) => members.some((m) => m.id === id));
+        return valid.length > 0 ? valid : members.map((m) => m.id);
+      });
     }
   }, [members, singlePayerId]);
 
   const memberListOrder = useMemo(() => members.map((m) => m.id), [members]);
   const totalAmountPaise = useMemo(() => toPaise(amountInput), [amountInput]);
 
-  // Handle equal participants toggle
   const toggleParticipant = (memberId) => {
     setSelectedParticipants((prev) => {
       if (prev.includes(memberId)) {
-        if (prev.length === 1) return prev; // Keep at least one
+        if (prev.length === 1) return prev;
         return prev.filter((id) => id !== memberId);
       } else {
         return [...prev, memberId];
@@ -86,7 +90,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
     setSelectedParticipants(members.map((m) => m.id));
   };
 
-  // Compute calculated shares based on current split method
   const computedShares = useMemo(() => {
     if (totalAmountPaise <= 0) return {};
 
@@ -131,7 +134,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
     members,
   ]);
 
-  // Validation details
   const splitValidation = useMemo(() => {
     const totalAssignedPaise = Object.values(computedShares).reduce((a, b) => a + b, 0);
     const diffPaise = totalAmountPaise - totalAssignedPaise;
@@ -171,7 +173,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
       };
     }
 
-    // Equal split
     return {
       isValid: selectedParticipants.length > 0 && totalAmountPaise > 0,
       message: `${selectedParticipants.length} people selected`,
@@ -186,7 +187,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
     selectedParticipants,
   ]);
 
-  // Multi-payer validation
   const multiPayerValidation = useMemo(() => {
     if (!isMultiPayer) return { isValid: true };
     const paidSumPaise = members.reduce(
@@ -206,7 +206,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
     };
   }, [isMultiPayer, members, multiPayerInputs, totalAmountPaise]);
 
-  // Form submission
   const handleSubmit = (e) => {
     e.preventDefault();
     setFormError('');
@@ -231,7 +230,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
       return;
     }
 
-    // Build payload
     const expenseData = {
       description: description.trim(),
       amountPaise: totalAmountPaise,
@@ -258,7 +256,6 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
 
     onAddExpense(expenseData);
 
-    // Reset form fields
     setDescription('');
     setAmountInput('');
     setExactInputs({});
@@ -268,22 +265,22 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg shadow-black/20">
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-5">
-        <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+      <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
             <Plus className="w-4 h-4" />
           </span>
           Add New Expense
         </h2>
-        <span className="text-xs text-slate-400">All math in exact paise</span>
+        <span className="text-xs text-slate-400">Exact paise math</span>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Description & Amount */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Description
             </label>
             <input
@@ -291,13 +288,13 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Dinner at Meghana Foods"
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+              placeholder="e.g. Dinner, Cab, Groceries"
+              className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Amount (₹)
             </label>
             <div className="relative">
@@ -312,7 +309,7 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="0.00"
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-xl pl-8 pr-3 py-2 text-sm font-mono font-medium text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+                className="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-sm font-mono font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
               />
             </div>
           </div>
@@ -321,19 +318,19 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
         {/* Date & Category */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> Date
+            <label className="block text-xs font-medium text-slate-600 mb-1 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" /> Date
             </label>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Category
             </label>
             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -347,8 +344,8 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                     onClick={() => setCategory(cat.id)}
                     className={`flex-1 min-w-[50px] py-1.5 px-2 rounded-xl text-xs font-medium flex flex-col items-center gap-1 border transition ${
                       isSelected
-                        ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -361,16 +358,16 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
         </div>
 
         {/* Paid By Section */}
-        <div className="pt-2 border-t border-slate-800/80">
+        <div className="pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-emerald-400" />
-              Paid by:
+            <label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-emerald-600" />
+              Paid by
             </label>
             <button
               type="button"
               onClick={() => setIsMultiPayer(!isMultiPayer)}
-              className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium underline underline-offset-2"
+              className="text-[11px] text-emerald-600 hover:text-emerald-700 font-medium underline underline-offset-2"
             >
               {isMultiPayer ? 'Single payer instead' : 'Multiple people paid?'}
             </button>
@@ -380,7 +377,7 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
             <select
               value={singlePayerId}
               onChange={(e) => setSinglePayerId(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition"
+              className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
             >
               {members.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -389,15 +386,15 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
               ))}
             </select>
           ) : (
-            <div className="space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-[11px] text-slate-400 mb-1">
+            <div className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="text-[11px] text-slate-500 mb-1">
                 Enter amount paid by each person:
               </div>
               {members.map((m) => (
                 <div key={m.id} className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-200 truncate">{m.name}</span>
+                  <span className="text-xs text-slate-700 font-medium truncate">{m.name}</span>
                   <div className="relative w-32">
-                    <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-500 text-xs">
+                    <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs">
                       ₹
                     </span>
                     <input
@@ -411,14 +408,14 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                           [m.id]: e.target.value,
                         })
                       }
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-6 pr-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-2 py-1 text-xs font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     />
                   </div>
                 </div>
               ))}
               <div
                 className={`text-[11px] mt-2 font-medium ${
-                  multiPayerValidation.isValid ? 'text-emerald-400' : 'text-rose-400'
+                  multiPayerValidation.isValid ? 'text-emerald-600' : 'text-rose-600'
                 }`}
               >
                 {multiPayerValidation.message}
@@ -428,11 +425,11 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
         </div>
 
         {/* Split Method Tabs */}
-        <div className="pt-2 border-t border-slate-800/80">
-          <label className="block text-xs font-medium text-slate-400 mb-2">
+        <div className="pt-2 border-t border-slate-100">
+          <label className="block text-xs font-medium text-slate-600 mb-2">
             Split Method
           </label>
-          <div className="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
             {[
               { id: 'equal', label: 'Equal' },
               { id: 'exact', label: 'Exact ₹' },
@@ -443,10 +440,10 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setSplitMethod(tab.id)}
-                className={`py-1.5 text-xs font-medium rounded-lg transition ${
+                className={`py-1.5 text-xs font-semibold rounded-lg transition ${
                   splitMethod === tab.id
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    ? 'bg-white text-emerald-700 shadow-sm border border-slate-200/80'
+                    : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
                 {tab.label}
@@ -457,12 +454,12 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
           {/* Tab 1: Equal Split */}
           {splitMethod === 'equal' && (
             <div className="mt-3 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
                 <span>Select who shares this expense:</span>
                 <button
                   type="button"
                   onClick={selectAllParticipants}
-                  className="text-emerald-400 hover:underline"
+                  className="text-emerald-600 hover:underline font-medium"
                 >
                   Select all
                 </button>
@@ -478,20 +475,20 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                       onClick={() => toggleParticipant(m.id)}
                       className={`flex items-center justify-between p-2.5 rounded-xl border text-left transition ${
                         isChecked
-                          ? 'bg-emerald-950/20 border-emerald-500/40 text-slate-100'
-                          : 'bg-slate-950 border-slate-800/80 text-slate-500'
+                          ? 'bg-emerald-50/60 border-emerald-300 text-slate-900'
+                          : 'bg-slate-50 border-slate-200 text-slate-400'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {isChecked ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                          <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-600 shrink-0" />
+                          <Square className="w-4 h-4 text-slate-300 shrink-0" />
                         )}
-                        <span className="text-xs truncate">{m.name}</span>
+                        <span className="text-xs font-medium truncate">{m.name}</span>
                       </div>
                       {isChecked && (
-                        <span className="text-[11px] font-mono text-emerald-400 font-semibold">
+                        <span className="text-[11px] font-mono text-emerald-700 font-semibold">
                           {formatPaise(sharePaise)}
                         </span>
                       )}
@@ -504,15 +501,15 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
 
           {/* Tab 2: Exact ₹ Split */}
           {splitMethod === 'exact' && (
-            <div className="mt-3 space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-[11px] text-slate-400 mb-1">
+            <div className="mt-3 space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="text-[11px] text-slate-500 mb-1">
                 Enter exact rupee share for each person:
               </div>
               {members.map((m) => (
                 <div key={m.id} className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-200 truncate">{m.name}</span>
+                  <span className="text-xs text-slate-700 font-medium truncate">{m.name}</span>
                   <div className="relative w-32">
-                    <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-500 text-xs">
+                    <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs">
                       ₹
                     </span>
                     <input
@@ -526,14 +523,14 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                           [m.id]: e.target.value,
                         })
                       }
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-6 pr-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-2 py-1 text-xs font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     />
                   </div>
                 </div>
               ))}
               <div
                 className={`text-[11px] mt-2 font-medium ${
-                  splitValidation.isValid ? 'text-emerald-400' : 'text-rose-400'
+                  splitValidation.isValid ? 'text-emerald-600' : 'text-rose-600'
                 }`}
               >
                 {splitValidation.message}
@@ -543,17 +540,17 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
 
           {/* Tab 3: Percent % Split */}
           {splitMethod === 'percent' && (
-            <div className="mt-3 space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-[11px] text-slate-400 mb-1">
+            <div className="mt-3 space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="text-[11px] text-slate-500 mb-1">
                 Enter percentage for each person (must equal 100%):
               </div>
               {members.map((m) => {
                 const sharePaise = computedShares[m.id] || 0;
                 return (
                   <div key={m.id} className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-200 truncate">{m.name}</span>
+                    <span className="text-xs text-slate-700 font-medium truncate">{m.name}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono text-emerald-400">
+                      <span className="text-[11px] font-mono text-emerald-700 font-medium">
                         {formatPaise(sharePaise)}
                       </span>
                       <div className="relative w-20">
@@ -568,9 +565,9 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                               [m.id]: e.target.value,
                             })
                           }
-                          className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pr-5 pl-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-right"
+                          className="w-full bg-white border border-slate-300 rounded-lg pr-5 pl-2 py-1 text-xs font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-right"
                         />
-                        <span className="absolute inset-y-0 right-0 pr-1.5 flex items-center pointer-events-none text-slate-500 text-xs">
+                        <span className="absolute inset-y-0 right-0 pr-1.5 flex items-center pointer-events-none text-slate-400 text-xs">
                           %
                         </span>
                       </div>
@@ -580,7 +577,7 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
               })}
               <div
                 className={`text-[11px] mt-2 font-medium ${
-                  splitValidation.isValid ? 'text-emerald-400' : 'text-rose-400'
+                  splitValidation.isValid ? 'text-emerald-600' : 'text-rose-600'
                 }`}
               >
                 {splitValidation.message}
@@ -590,17 +587,17 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
 
           {/* Tab 4: Shares / Weight Split */}
           {splitMethod === 'shares' && (
-            <div className="mt-3 space-y-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div className="text-[11px] text-slate-400 mb-1">
+            <div className="mt-3 space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="text-[11px] text-slate-500 mb-1">
                 Enter relative weight/shares (e.g. 1 share, 2 shares):
               </div>
               {members.map((m) => {
                 const sharePaise = computedShares[m.id] || 0;
                 return (
                   <div key={m.id} className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-200 truncate">{m.name}</span>
+                    <span className="text-xs text-slate-700 font-medium truncate">{m.name}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono text-emerald-400">
+                      <span className="text-[11px] font-mono text-emerald-700 font-medium">
                         {formatPaise(sharePaise)}
                       </span>
                       <input
@@ -615,13 +612,13 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
                             [m.id]: e.target.value,
                           })
                         }
-                        className="w-20 bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-right"
+                        className="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-right"
                       />
                     </div>
                   </div>
                 );
               })}
-              <div className="text-[11px] mt-2 font-medium text-emerald-400">
+              <div className="text-[11px] mt-2 font-medium text-emerald-600">
                 {splitValidation.message}
               </div>
             </div>
@@ -630,7 +627,7 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
 
         {/* Error message */}
         {formError && (
-          <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{formError}</span>
           </div>
@@ -639,7 +636,7 @@ export default function AddExpensePanel({ members = [], onAddExpense }) {
         {/* Submit Button */}
         <button
           type="submit"
-          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold text-sm shadow-md shadow-emerald-950/40 active:scale-[0.99] transition flex items-center justify-center gap-2"
+          className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2"
         >
           <Plus className="w-4 h-4" />
           <span>Add Expense</span>

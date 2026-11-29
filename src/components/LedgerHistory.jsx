@@ -6,7 +6,6 @@ import {
 import {
   History,
   Search,
-  Filter,
   Ban,
   Utensils,
   Plane,
@@ -34,10 +33,9 @@ export default function LedgerHistory({
   onVoidEntry,
 }) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState('all'); // 'all' | 'expense' | 'settlement' | 'voided'
+  const [filterType, setFilterType] = useState('all');
   const [expandedEntryId, setExpandedEntryId] = useState(null);
 
-  // Void confirmation state
   const [voidConfirmModal, setVoidConfirmModal] = useState({
     isOpen: false,
     entryId: null,
@@ -49,7 +47,6 @@ export default function LedgerHistory({
     memberMap[m.id] = m.name;
   });
 
-  // Filter entries
   const filteredEntries = entries.filter((entry) => {
     const isVoid = !!entry.isVoided;
 
@@ -95,14 +92,14 @@ export default function LedgerHistory({
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg shadow-black/20">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800/80 mb-4 gap-3">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 mb-4 gap-3">
         <div className="flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
             <History className="w-4 h-4" />
           </span>
-          <h2 className="text-base font-bold text-slate-100">Ledger History & Audit Log</h2>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-mono font-medium">
+          <h2 className="text-base font-bold text-slate-900">Ledger History & Audit Log</h2>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono font-medium">
             {filteredEntries.length}
           </span>
         </div>
@@ -120,8 +117,8 @@ export default function LedgerHistory({
               onClick={() => setFilterType(f.id)}
               className={`px-2.5 py-1 rounded-lg font-medium transition ${
                 filterType === f.id
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
               }`}
             >
               {f.label}
@@ -132,20 +129,20 @@ export default function LedgerHistory({
 
       {/* Search Input */}
       <div className="relative mb-4">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search by description, ID, payer, or category..."
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
         />
       </div>
 
       {/* List of Entries */}
       {filteredEntries.length === 0 ? (
-        <div className="py-8 text-center text-slate-500 text-xs">
-          No transactions match your search or filter.
+        <div className="py-8 text-center text-slate-400 text-xs">
+          No transactions yet. Add an expense on the left to get started!
         </div>
       ) : (
         <div className="space-y-3">
@@ -175,10 +172,10 @@ export default function LedgerHistory({
                 key={entry.id}
                 className={`rounded-xl border transition-all ${
                   isVoid
-                    ? 'bg-slate-950/40 border-slate-800/50 opacity-60'
+                    ? 'bg-slate-50 border-slate-200 opacity-60'
                     : isSettlement
-                    ? 'bg-teal-950/15 border-teal-500/20 hover:border-teal-500/40'
-                    : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+                    ? 'bg-teal-50/40 border-teal-200 hover:border-teal-300'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div className="p-3 flex items-start justify-between gap-3">
@@ -187,10 +184,10 @@ export default function LedgerHistory({
                     <div
                       className={`p-2 rounded-lg shrink-0 mt-0.5 ${
                         isVoid
-                          ? 'bg-slate-800 text-slate-500'
+                          ? 'bg-slate-100 text-slate-400'
                           : isSettlement
-                          ? 'bg-teal-500/10 text-teal-400 border border-teal-500/20'
-                          : 'bg-slate-800 text-slate-300'
+                          ? 'bg-teal-100/70 text-teal-700'
+                          : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       <CatIcon className="w-4 h-4" />
@@ -198,31 +195,31 @@ export default function LedgerHistory({
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold border border-slate-200">
                           {entry.id}
                         </span>
                         <h4
                           className={`text-sm font-semibold truncate ${
-                            isVoid ? 'line-through text-slate-500' : 'text-slate-100'
+                            isVoid ? 'line-through text-slate-400' : 'text-slate-900'
                           }`}
                         >
                           {isSettlement ? entry.note || 'Settlement Payment' : entry.description}
                         </h4>
                         {isVoid && (
-                          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/30">
+                          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200">
                             Voided
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 flex-wrap">
+                      <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 flex-wrap">
                         <span>{formatIndianDate(entry.date)}</span>
                         <span>•</span>
-                        <span className="text-slate-300 font-medium">{payerText}</span>
+                        <span className="text-slate-700 font-medium">{payerText}</span>
                         {!isSettlement && entry.splitMethod && (
                           <>
                             <span>•</span>
-                            <span className="capitalize text-slate-400">
+                            <span className="capitalize text-slate-500">
                               Split: {entry.splitMethod}
                             </span>
                           </>
@@ -237,10 +234,10 @@ export default function LedgerHistory({
                       <div
                         className={`text-sm font-bold font-mono ${
                           isVoid
-                            ? 'line-through text-slate-500'
+                            ? 'line-through text-slate-400'
                             : isSettlement
-                            ? 'text-teal-400'
-                            : 'text-slate-100'
+                            ? 'text-teal-700'
+                            : 'text-slate-900'
                         }`}
                       >
                         {formatPaise(entry.amountPaise)}
@@ -253,7 +250,7 @@ export default function LedgerHistory({
                           setExpandedEntryId(isExpanded ? null : entry.id)
                         }
                         title="View share breakdown"
-                        className="p-1 text-slate-400 hover:text-slate-200"
+                        className="p-1 text-slate-400 hover:text-slate-700"
                       >
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" />
@@ -267,7 +264,7 @@ export default function LedgerHistory({
                       <button
                         onClick={() => handleOpenVoidModal(entry.id)}
                         title="Void entry (Preserves audit history)"
-                        className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                       >
                         <Ban className="w-4 h-4" />
                       </button>
@@ -277,20 +274,20 @@ export default function LedgerHistory({
 
                 {/* Expanded Shares Breakdown */}
                 {isExpanded && !isSettlement && entry.shares && (
-                  <div className="px-3 pb-3 pt-1 border-t border-slate-800/60 mt-1">
-                    <div className="text-[10px] uppercase font-semibold text-slate-500 mb-1.5 tracking-wider">
+                  <div className="px-3 pb-3 pt-2 border-t border-slate-100 mt-1">
+                    <div className="text-[10px] uppercase font-semibold text-slate-400 mb-1.5 tracking-wider">
                       Individual Share Breakdown:
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
                       {Object.entries(entry.shares).map(([memId, sharePaise]) => (
                         <div
                           key={memId}
-                          className="bg-slate-900 px-2 py-1 rounded-md border border-slate-800 flex justify-between items-center"
+                          className="bg-slate-50 px-2 py-1 rounded-md border border-slate-200 flex justify-between items-center"
                         >
-                          <span className="text-slate-400 truncate mr-1">
+                          <span className="text-slate-600 truncate mr-1">
                             {memberMap[memId] || memId}:
                           </span>
-                          <span className="font-mono font-semibold text-slate-200">
+                          <span className="font-mono font-semibold text-slate-900">
                             {formatPaise(sharePaise)}
                           </span>
                         </div>
@@ -301,7 +298,7 @@ export default function LedgerHistory({
 
                 {/* Void reason audit line */}
                 {isVoid && entry.voidReason && (
-                  <div className="px-3 py-1.5 bg-rose-950/20 border-t border-rose-900/30 text-[11px] text-rose-300 flex items-center gap-1.5">
+                  <div className="px-3 py-1.5 bg-rose-50 border-t border-rose-100 text-[11px] text-rose-700 flex items-center gap-1.5 rounded-b-xl">
                     <Info className="w-3.5 h-3.5 shrink-0" />
                     <span>Void Reason: {entry.voidReason}</span>
                   </div>
@@ -314,23 +311,23 @@ export default function LedgerHistory({
 
       {/* Void Confirmation Modal */}
       {voidConfirmModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
-            <div className="flex items-center gap-3 text-rose-400">
-              <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="p-2 rounded-xl bg-rose-50 border border-rose-200">
                 <AlertTriangle className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-base text-slate-100">
+              <h3 className="font-bold text-base text-slate-900">
                 Void Entry {voidConfirmModal.entryId}?
               </h3>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               In PayUpBro, entries are <strong>never hard-deleted</strong>. Voiding an entry reverses its financial impact on all balances while keeping an indelible audit log entry for the group.
             </p>
 
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-slate-600 mb-1">
                 Reason for voiding (optional):
               </label>
               <input
@@ -343,24 +340,24 @@ export default function LedgerHistory({
                   })
                 }
                 placeholder="e.g. Duplicate entry, incorrect amount, cancelled plan"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-rose-500"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-500"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() =>
                   setVoidConfirmModal({ isOpen: false, entryId: null, reason: '' })
                 }
-                className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmVoid}
-                className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition"
+                className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition"
               >
                 Confirm Void
               </button>

@@ -20,35 +20,30 @@ import {
 import {
   loadRoom,
   saveRoom,
-  getActiveRoomCode,
+  getRoomsList,
+  purgeLegacyPresetRoom,
   decodeRoomFromUrlHash,
   encodeRoomToUrlHash,
 } from './utils/storage';
-import { PlusCircle, QrCode, Users, Upload } from 'lucide-react';
+import { Users, Upload, ArrowRight } from 'lucide-react';
 
 export default function App() {
-  // Initialize Room from URL Hash or LocalStorage; otherwise start completely fresh (null)
+  // Always purge any legacy mock preset rooms and start fresh unless a URL share hash is opened
   const [room, setRoom] = useState(() => {
-    // 1. Try URL Hash first
+    purgeLegacyPresetRoom();
     const fromHash = decodeRoomFromUrlHash();
     if (fromHash) {
       saveRoom(fromHash);
       return fromHash;
     }
-
-    // 2. Try active room from localStorage
-    const activeCode = getActiveRoomCode();
-    if (activeCode) {
-      const saved = loadRoom(activeCode);
-      if (saved) return saved;
-    }
-
-    // 3. Always start fresh for new users (no pre-added names or expenses)
     return null;
   });
 
+  const [savedRooms, setSavedRooms] = useState(() => getRoomsList());
+
   // Modals state
   const [isRoomManagerOpen, setIsRoomManagerOpen] = useState(false);
+  const [roomManagerInitialTab, setRoomManagerInitialTab] = useState('create');
   const [isShareQrOpen, setIsShareQrOpen] = useState(false);
   const [isScanQrOpen, setIsScanQrOpen] = useState(false);
   const [isExportReportOpen, setIsExportReportOpen] = useState(false);
@@ -56,24 +51,24 @@ export default function App() {
   const [preFillPaymentData, setPreFillPaymentData] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Show ephemeral toast
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3000);
   };
 
-  // Sync state changes to localStorage and URL hash
+  // Sync state changes to localStorage and URL hash when inside a room
   useEffect(() => {
     if (room && room.code) {
       saveRoom(room);
+      setSavedRooms(getRoomsList());
       const hash = encodeRoomToUrlHash(room);
       window.history.replaceState(null, '', hash || `#room=${room.code}`);
     }
   }, [room]);
 
   // Compute live net balances and simplified debt settlement plan
-  const { balances, isInvariantValid } = useMemo(() => {
-    if (!room) return { balances: [], isInvariantValid: true };
+  const { balances } = useMemo(() => {
+    if (!room) return { balances: [] };
     return calculateNetBalances(room.members || [], room.entries || []);
   }, [room]);
 
@@ -158,18 +153,26 @@ export default function App() {
       const loaded = loadRoom(roomOrCode);
       if (loaded) {
         setRoom(loaded);
-        showToast(`Switched to room ${loaded.name}`);
+        showToast(`Opened room ${loaded.name}`);
       }
     } else if (roomOrCode && roomOrCode.code) {
       setRoom(roomOrCode);
-      showToast(`Switched to room ${roomOrCode.name}`);
+      showToast(`Opened room ${roomOrCode.name}`);
     }
+    setSavedRooms(getRoomsList());
+  };
+
+  // Handler: Leave current room to return to Welcome screen
+  const handleLeaveRoom = () => {
+    setRoom(null);
+    setSavedRooms(getRoomsList());
+    window.history.replaceState(null, '', window.location.pathname);
   };
 
   // Handler: QR Merge Success
   const handleMergeSuccess = (mergedRoom) => {
     setRoom(mergedRoom);
-    showToast(`Successfully merged remote QR ledger!`);
+    showToast(`Successfully merged QR ledger!`);
   };
 
   // Pre-fill settlement modal from simplified plan
@@ -179,10 +182,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-medium text-xs shadow-xl animate-in slide-in-from-bottom-2 duration-200">
+        <div className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white font-medium text-xs shadow-lg animate-in slide-in-from-bottom-2 duration-200">
           {toastMessage}
         </div>
       )}
@@ -190,7 +193,11 @@ export default function App() {
       {/* Header */}
       <Header
         room={room}
-        onOpenRoomManager={() => setIsRoomManagerOpen(true)}
+        onOpenRoomManager={() => {
+          setRoomManagerInitialTab(savedRooms.length > 0 ? 'list' : 'create');
+          setIsRoomManagerOpen(true);
+        }}
+        onLeaveRoom={handleLeaveRoom}
         onOpenShareQr={() => setIsShareQrOpen(true)}
         onOpenScanQr={() => setIsScanQrOpen(true)}
         onOpenExportReport={() => setIsExportReportOpen(true)}
@@ -201,40 +208,74 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {!room ? (
-          <div className="max-w-xl mx-auto mt-10 bg-slate-900/90 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl space-y-6">
-            <div className="inline-flex h-16 w-16 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-black text-3xl">
-              P
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-extrabold text-white tracking-tight">
-                Welcome to PayUp<span className="text-emerald-400">Bro</span>
-              </h2>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Zero-backend expense splitting. Start a fresh room with your own group, or upload a QR screenshot to restore old data.
-              </p>
+          <div className="max-w-xl mx-auto mt-6 space-y-6">
+            {/* Clean White Onboarding Card */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-8 text-center shadow-sm space-y-6">
+              <div className="inline-flex h-14 w-14 rounded-2xl bg-emerald-600 items-center justify-center shadow-sm text-white font-black text-2xl">
+                P
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+                  PayUp<span className="text-emerald-600">Bro</span>
+                </h2>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
+                  Simple, zero-backend expense splitting. Create a fresh room for your group or upload a QR screenshot to load an existing room.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoomManagerInitialTab('create');
+                    setIsRoomManagerOpen(true);
+                  }}
+                  className="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.99]"
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Create New Room</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsScanQrOpen(true)}
+                  className="py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-300 shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.99]"
+                >
+                  <Upload className="w-4 h-4 text-emerald-600" />
+                  <span>Join / Load via QR</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsRoomManagerOpen(true)}
-                className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold text-sm shadow-lg shadow-emerald-950/40 transition flex items-center justify-center gap-2 active:scale-[0.99]"
-              >
-                <Users className="w-4 h-4" />
-                <span>Create Fresh Room</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsScanQrOpen(true)}
-                className="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-700 transition flex items-center justify-center gap-2 active:scale-[0.99]"
-              >
-                <Upload className="w-4 h-4 text-teal-400" />
-                <span>Load Old Data via QR</span>
-              </button>
-            </div>
+            {/* Saved Rooms on this device (only if user has created/loaded rooms previously) */}
+            {savedRooms.length > 0 && (
+              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-sm space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Your Saved Rooms on This Device
+                </h3>
+                <div className="space-y-2">
+                  {savedRooms.map((r) => (
+                    <button
+                      key={r.code}
+                      onClick={() => handleSelectRoom(r.code)}
+                      className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 text-left transition group"
+                    >
+                      <div className="min-w-0 pr-3">
+                        <div className="font-semibold text-sm text-slate-900 truncate">
+                          {r.name}
+                        </div>
+                        <div className="text-xs font-mono text-slate-500 mt-0.5">
+                          {r.code} • {r.memberCount || 0} members • {r.entryCount || 0} entries
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0 transition" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <>
@@ -270,9 +311,9 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="no-print border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+      <footer className="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-400">
         <p>
-          <strong>PayUpBro</strong> — Zero-Backend Expense Splitting with Exact Paise Math & QR Screenshot Sync.
+          <strong className="text-slate-600">PayUpBro</strong> — Zero-Backend Expense Splitting with Exact Paise Math & QR Sync.
         </p>
       </footer>
 
@@ -280,9 +321,13 @@ export default function App() {
       {isRoomManagerOpen && (
         <RoomManagerModal
           currentRoom={room}
+          initialTab={roomManagerInitialTab}
           onSelectRoom={handleSelectRoom}
           onOpenLoadQr={() => setIsScanQrOpen(true)}
-          onClose={() => setIsRoomManagerOpen(false)}
+          onClose={() => {
+            setIsRoomManagerOpen(false);
+            setSavedRooms(getRoomsList());
+          }}
         />
       )}
 

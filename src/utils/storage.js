@@ -25,81 +25,23 @@ export function generateMemberId(name) {
 }
 
 /**
- * Default preset room for the user's group of 4
+ * Purges any legacy preset room (ROOM-4400) so no mock names/expenses ever appear
  */
-export function createDefaultPresetRoom() {
-  const now = new Date().toISOString();
-  return {
-    code: 'ROOM-4400',
-    name: 'Mukund, Srinivas, Farhaan & Harshith',
-    isPreset: true,
-    createdAt: now,
-    updatedAt: now,
-    members: [
-      { id: 'm_mukund', name: 'Mukund' },
-      { id: 'm_srinivas', name: 'Srinivas' },
-      { id: 'm_farhaan', name: 'Farhaan' },
-      { id: 'm_harshith', name: 'Harshith' },
-    ],
-    entries: [
-      {
-        id: 'E001',
-        type: 'expense',
-        description: 'Weekend Villa Stay',
-        category: 'Flat/Rent',
-        date: new Date().toISOString().split('T')[0],
-        amountPaise: 800000, // ₹8,000.00
-        payerId: 'm_srinivas',
-        splitMethod: 'equal',
-        shares: {
-          m_mukund: 200000,
-          m_srinivas: 200000,
-          m_farhaan: 200000,
-          m_harshith: 200000,
-        },
-        isVoided: false,
-        createdAt: now,
-      },
-      {
-        id: 'E002',
-        type: 'expense',
-        description: 'Dinner & BBQ Grill',
-        category: 'Food',
-        date: new Date().toISOString().split('T')[0],
-        amountPaise: 320000, // ₹3,200.00
-        payerId: 'm_mukund',
-        splitMethod: 'equal',
-        shares: {
-          m_mukund: 80000,
-          m_srinivas: 80000,
-          m_farhaan: 80000,
-          m_harshith: 80000,
-        },
-        isVoided: false,
-        createdAt: now,
-      },
-      {
-        id: 'E003',
-        type: 'expense',
-        description: 'Fuel & Highway Tolls',
-        category: 'Travel',
-        date: new Date().toISOString().split('T')[0],
-        amountPaise: 160000, // ₹1,600.00
-        payerId: 'm_farhaan',
-        splitMethod: 'equal',
-        shares: {
-          m_mukund: 40000,
-          m_srinivas: 40000,
-          m_farhaan: 40000,
-          m_harshith: 40000,
-        },
-        isVoided: false,
-        createdAt: now,
-      },
-    ],
-    nextExpenseSeq: 4,
-    nextSettlementSeq: 1,
-  };
+export function purgeLegacyPresetRoom() {
+  try {
+    const presetRaw = localStorage.getItem(STORAGE_PREFIX + 'ROOM-4400');
+    if (presetRaw) {
+      const parsed = JSON.parse(presetRaw);
+      if (parsed && parsed.isPreset) {
+        deleteRoom('ROOM-4400');
+        if (localStorage.getItem(ACTIVE_ROOM_KEY) === 'ROOM-4400') {
+          localStorage.removeItem(ACTIVE_ROOM_KEY);
+        }
+      }
+    }
+  } catch (err) {
+    // ignore
+  }
 }
 
 /**

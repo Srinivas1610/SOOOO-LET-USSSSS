@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Wallet,
   QrCode,
   Upload,
   FileText,
@@ -8,12 +7,13 @@ import {
   PlusCircle,
   Copy,
   Check,
-  Sparkles,
+  LogOut,
 } from 'lucide-react';
 
 export default function Header({
   room,
   onOpenRoomManager,
+  onLeaveRoom,
   onOpenShareQr,
   onOpenScanQr,
   onOpenExportReport,
@@ -30,37 +30,42 @@ export default function Header({
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <header className="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
           {/* Logo & Active Room Badge */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-black text-xl tracking-tight">
+              <button
+                type="button"
+                onClick={() => room && onLeaveRoom?.()}
+                title={room ? 'Back to Home / Switch Room' : 'PayUpBro'}
+                className="h-10 w-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center shadow-sm text-white font-black text-xl tracking-tight transition"
+              >
                 P
-              </div>
+              </button>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-bold tracking-tight text-white">
-                    PayUp<span className="text-emerald-400">Bro</span>
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900">
+                    PayUp<span className="text-emerald-600">Bro</span>
                   </h1>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Zero Backend
                   </span>
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs text-slate-400 font-medium truncate max-w-[180px] sm:max-w-xs">
-                    {room?.name || 'Fresh Start • No Active Room'}
+                  <span className="text-xs text-slate-500 font-medium truncate max-w-[180px] sm:max-w-xs">
+                    {room?.name || 'Create or Join a Room'}
                   </span>
                   {room?.code && (
                     <button
                       onClick={handleCopyCode}
                       title="Click to copy Room Code"
-                      className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
                     >
                       {room.code}
                       {copiedCode ? (
-                        <Check className="w-3 h-3 text-emerald-400" />
+                        <Check className="w-3 h-3 text-emerald-600" />
                       ) : (
                         <Copy className="w-3 h-3 text-slate-400" />
                       )}
@@ -75,14 +80,14 @@ export default function Header({
               <div className="flex md:hidden items-center gap-1.5">
                 <button
                   onClick={onOpenRecordPayment}
-                  className="p-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+                  className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
                   title="Record Payment"
                 >
                   <PlusCircle className="w-5 h-5" />
                 </button>
                 <button
                   onClick={onOpenShareQr}
-                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
                   title="Share QR"
                 >
                   <QrCode className="w-5 h-5" />
@@ -96,9 +101,9 @@ export default function Header({
             {/* Switch / Create Room */}
             <button
               onClick={onOpenRoomManager}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition font-medium shadow-xs"
             >
-              <Users className="w-4 h-4 text-emerald-400" />
+              <Users className="w-4 h-4 text-emerald-600" />
               <span>Rooms</span>
             </button>
 
@@ -106,9 +111,9 @@ export default function Header({
             {room && (
               <button
                 onClick={onOpenShareQr}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition font-medium shadow-xs"
               >
-                <QrCode className="w-4 h-4 text-emerald-400" />
+                <QrCode className="w-4 h-4 text-emerald-600" />
                 <span>Share QR</span>
               </button>
             )}
@@ -116,9 +121,9 @@ export default function Header({
             {/* Upload & Merge/Load QR */}
             <button
               onClick={onOpenScanQr}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition font-medium shadow-xs"
             >
-              <Upload className="w-4 h-4 text-teal-400" />
+              <Upload className="w-4 h-4 text-teal-600" />
               <span>{room ? 'Merge QR' : 'Load QR'}</span>
             </button>
 
@@ -126,9 +131,9 @@ export default function Header({
             {room && (
               <button
                 onClick={onOpenExportReport}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition font-medium shadow-xs"
               >
-                <FileText className="w-4 h-4 text-amber-400" />
+                <FileText className="w-4 h-4 text-amber-600" />
                 <span>Export Report</span>
               </button>
             )}
@@ -137,10 +142,21 @@ export default function Header({
             {room && (
               <button
                 onClick={onOpenRecordPayment}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-md shadow-emerald-900/30 active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition shadow-sm active:scale-95"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>Record Payment</span>
+              </button>
+            )}
+
+            {/* Leave Room */}
+            {room && (
+              <button
+                onClick={onLeaveRoom}
+                title="Exit room to home screen"
+                className="inline-flex items-center gap-1 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+              >
+                <LogOut className="w-4 h-4" />
               </button>
             )}
           </div>
