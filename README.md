@@ -1,5 +1,9 @@
 # Piltwise 💸
 
+[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20Piltwise-10b981?style=for-the-badge&logo=github)](https://srinivas1610.github.io/SOOOO-LET-USSSSS/)
+
+**🌐 Live Web App:** [https://srinivas1610.github.io/SOOOO-LET-USSSSS/](https://srinivas1610.github.io/SOOOO-LET-USSSSS/)
+
 A high-precision, zero-backend, Splitwise-style web application built with **React**, **Vite**, and **Tailwind CSS**. Designed for instant, frictionless expense splitting with offline-first persistence, in-browser QR screenshot merging, exact paise math, and complete financial reporting.
 
 ---
