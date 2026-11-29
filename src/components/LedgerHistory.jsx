@@ -326,7 +326,7 @@ export default function LedgerHistory({
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              In Piltwise, entries are <strong>never hard-deleted</strong>. Voiding an entry reverses its financial impact on all balances while keeping an indelible audit log entry for the group.
+              In PayUpBro, entries are <strong>never hard-deleted</strong>. Voiding an entry reverses its financial impact on all balances while keeping an indelible audit log entry for the group.
             </p>
 
             <div>

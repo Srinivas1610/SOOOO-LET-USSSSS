@@ -42,7 +42,7 @@ export default function Header({
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold tracking-tight text-white">
-                    Pilt<span className="text-emerald-400">wise</span>
+                    PayUp<span className="text-emerald-400">Bro</span>
                   </h1>
                   <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     Zero Backend

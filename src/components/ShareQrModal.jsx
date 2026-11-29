@@ -50,7 +50,7 @@ export default function ShareQrModal({ room, onClose }) {
   const handleDownloadImage = () => {
     if (qrDataUrl) {
       const chunkSuffix = chunks.length > 1 ? `-part${activeChunkIndex + 1}-of-${chunks.length}` : '';
-      downloadDataUrl(qrDataUrl, `piltwise-${room.code}${chunkSuffix}.png`);
+      downloadDataUrl(qrDataUrl, `payupbro-${room.code}${chunkSuffix}.png`);
     }
   };
 
@@ -129,7 +129,7 @@ export default function ShareQrModal({ room, onClose }) {
           ) : qrDataUrl ? (
             <img
               src={qrDataUrl}
-              alt="Piltwise Room QR Code"
+              alt="PayUpBro Room QR Code"
               className="w-64 h-64 object-contain rounded-lg shadow-sm"
             />
           ) : (

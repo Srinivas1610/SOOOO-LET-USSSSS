@@ -235,7 +235,7 @@ export default function App() {
       {/* Footer */}
       <footer className="no-print border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
         <p>
-          <strong>Piltwise</strong> — Zero-Backend Splitwise Web App with Exact Paise Math & QR Screenshot Sync.
+          <strong>PayUpBro</strong> — Zero-Backend Expense Splitting with Exact Paise Math & QR Screenshot Sync.
         </p>
       </footer>
 
