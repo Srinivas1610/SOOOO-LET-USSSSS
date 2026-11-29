@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import {
   getRoomsList,
-  createDefaultPresetRoom,
   createNewRoom,
   saveRoom,
   deleteRoom,
@@ -20,25 +19,18 @@ import {
 export default function RoomManagerModal({
   currentRoom,
   onSelectRoom,
+  onOpenLoadQr,
   onClose,
 }) {
   const [rooms, setRooms] = useState(getRoomsList());
-  const [activeTab, setActiveTab] = useState('list'); // 'list' | 'create'
+  const [activeTab, setActiveTab] = useState(rooms.length === 0 ? 'create' : 'list'); // 'list' | 'create'
   const [newRoomName, setNewRoomName] = useState('');
-  const [newMembers, setNewMembers] = useState(['Mukund', 'Srinivas', 'Farhaan', 'Harshith']);
+  const [newMembers, setNewMembers] = useState([]);
   const [memberInput, setMemberInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const refreshList = () => {
     setRooms(getRoomsList());
-  };
-
-  // 1-Click Load Preset Room
-  const handleLoadPreset = () => {
-    const preset = createDefaultPresetRoom();
-    saveRoom(preset);
-    onSelectRoom(preset);
-    onClose();
   };
 
   // Add Member to custom room draft
@@ -113,23 +105,26 @@ export default function RoomManagerModal({
           </button>
         </div>
 
-        {/* 1-Click Preset Room Banner */}
+        {/* Restore Old Data via QR Banner */}
         <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-teal-950/30 border border-emerald-500/30 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-emerald-300 font-semibold text-xs mb-0.5">
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-              1-Click Preset Group
+              Have an old QR code?
             </div>
             <p className="text-xs text-slate-300 font-medium truncate">
-              Mukund, Srinivas, Farhaan, Harshith
+              Upload a QR screenshot to restore old data
             </p>
           </div>
           <button
             type="button"
-            onClick={handleLoadPreset}
+            onClick={() => {
+              onClose();
+              onOpenLoadQr?.();
+            }}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95 shrink-0"
           >
-            Load Group
+            Load QR
           </button>
         </div>
 

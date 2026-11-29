@@ -17,12 +17,14 @@ import { formatPaise } from '../utils/paiseMath';
 export default function QrScannerModal({
   currentRoom,
   onMergeSuccess,
+  onLoadRoom,
   onClose,
 }) {
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [isDecoding, setIsDecoding] = useState(false);
   const [decodeResults, setDecodeResults] = useState([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [decodedRoom, setDecodedRoom] = useState(null);
   const [mergePreview, setMergePreview] = useState(null);
 
   // Handle file selection (single or multiple)
@@ -33,6 +35,7 @@ export default function QrScannerModal({
     setSelectedFiles(files);
     setIsDecoding(true);
     setErrorMsg('');
+    setDecodedRoom(null);
     setMergePreview(null);
 
     try {
@@ -64,9 +67,13 @@ export default function QrScannerModal({
         return;
       }
 
-      // Generate Merge Preview against current room
-      const preview = generateMergePreview(currentRoom, assembled.room);
-      setMergePreview(preview);
+      setDecodedRoom(assembled.room);
+
+      // If a room is already active, generate merge preview against it
+      if (currentRoom) {
+        const preview = generateMergePreview(currentRoom, assembled.room);
+        setMergePreview(preview);
+      }
     } catch (err) {
       console.error('Error during QR decode:', err);
       setErrorMsg('Error processing images: ' + err.message);
@@ -75,11 +82,19 @@ export default function QrScannerModal({
     }
   };
 
-  // Apply merge
+  // Apply merge into current room
   const handleApplyMerge = () => {
-    if (mergePreview && mergePreview.canMerge) {
+    if (currentRoom && mergePreview && mergePreview.canMerge) {
       const mergedRoom = applyMerge(currentRoom, mergePreview);
       onMergeSuccess(mergedRoom);
+      onClose();
+    }
+  };
+
+  // Load decoded QR directly as active room
+  const handleLoadAsRoom = () => {
+    if (decodedRoom && onLoadRoom) {
+      onLoadRoom(decodedRoom);
       onClose();
     }
   };
@@ -111,7 +126,7 @@ export default function QrScannerModal({
         </div>
 
         {/* Upload Dropzone */}
-        {!mergePreview && (
+        {!decodedRoom && (
           <div className="space-y-4">
             <label className="border-2 border-dashed border-slate-700 hover:border-emerald-500/80 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-950/60 hover:bg-slate-950 transition group">
               <div className="p-3 rounded-full bg-slate-800 group-hover:bg-emerald-500/10 text-slate-400 group-hover:text-emerald-400 transition mb-3">
@@ -226,15 +241,27 @@ export default function QrScannerModal({
               )}
             </div>
 
-            {/* Merge Action Buttons */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            {/* Merge / Load Action Buttons */}
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
               <button
                 type="button"
-                onClick={() => setMergePreview(null)}
+                onClick={() => {
+                  setDecodedRoom(null);
+                  setMergePreview(null);
+                }}
                 className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
               >
-                Upload Different Image
+                Upload Different
               </button>
+              {onLoadRoom && (
+                <button
+                  type="button"
+                  onClick={handleLoadAsRoom}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 transition"
+                >
+                  Open as Separate Room
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleApplyMerge}
@@ -242,6 +269,52 @@ export default function QrScannerModal({
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-md transition disabled:opacity-50"
               >
                 Confirm & Apply Merge
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Fresh Load Preview (When no active room exists yet) */}
+        {decodedRoom && !mergePreview && (
+          <div className="space-y-4">
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-200 pb-2 border-b border-slate-800">
+                <span>{decodedRoom.name}</span>
+                <span className="font-mono text-emerald-400">{decodedRoom.code}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  <div className="text-lg font-bold text-emerald-400 font-mono">
+                    {decodedRoom.members?.length || 0}
+                  </div>
+                  <div className="text-[10px] text-slate-400 font-medium">Members</div>
+                </div>
+                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  <div className="text-lg font-bold text-teal-400 font-mono">
+                    {decodedRoom.entries?.length || 0}
+                  </div>
+                  <div className="text-[10px] text-slate-400 font-medium">Entries</div>
+                </div>
+              </div>
+              <div className="text-xs text-slate-400">
+                Members: <span className="text-slate-200 font-medium">{(decodedRoom.members || []).map((m) => m.name).join(', ')}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setDecodedRoom(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              >
+                Upload Different Image
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadAsRoom}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-md transition"
+              >
+                Restore & Open Room
               </button>
             </div>
           </div>

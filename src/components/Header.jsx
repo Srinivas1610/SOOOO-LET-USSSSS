@@ -50,7 +50,7 @@ export default function Header({
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-xs text-slate-400 font-medium truncate max-w-[180px] sm:max-w-xs">
-                    {room?.name || 'Loading Room...'}
+                    {room?.name || 'Fresh Start • No Active Room'}
                   </span>
                   {room?.code && (
                     <button
@@ -71,22 +71,24 @@ export default function Header({
             </div>
 
             {/* Quick Action for mobile */}
-            <div className="flex md:hidden items-center gap-1.5">
-              <button
-                onClick={onOpenRecordPayment}
-                className="p-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
-                title="Record Payment"
-              >
-                <PlusCircle className="w-5 h-5" />
-              </button>
-              <button
-                onClick={onOpenShareQr}
-                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
-                title="Share QR"
-              >
-                <QrCode className="w-5 h-5" />
-              </button>
-            </div>
+            {room && (
+              <div className="flex md:hidden items-center gap-1.5">
+                <button
+                  onClick={onOpenRecordPayment}
+                  className="p-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+                  title="Record Payment"
+                >
+                  <PlusCircle className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={onOpenShareQr}
+                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+                  title="Share QR"
+                >
+                  <QrCode className="w-5 h-5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}
@@ -101,40 +103,46 @@ export default function Header({
             </button>
 
             {/* Share QR */}
-            <button
-              onClick={onOpenShareQr}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
-            >
-              <QrCode className="w-4 h-4 text-emerald-400" />
-              <span>Share QR</span>
-            </button>
+            {room && (
+              <button
+                onClick={onOpenShareQr}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
+              >
+                <QrCode className="w-4 h-4 text-emerald-400" />
+                <span>Share QR</span>
+              </button>
+            )}
 
-            {/* Upload & Merge QR */}
+            {/* Upload & Merge/Load QR */}
             <button
               onClick={onOpenScanQr}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
             >
               <Upload className="w-4 h-4 text-teal-400" />
-              <span>Merge QR</span>
+              <span>{room ? 'Merge QR' : 'Load QR'}</span>
             </button>
 
             {/* Export Report */}
-            <button
-              onClick={onOpenExportReport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
-            >
-              <FileText className="w-4 h-4 text-amber-400" />
-              <span>Export Report</span>
-            </button>
+            {room && (
+              <button
+                onClick={onOpenExportReport}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition font-medium shadow-sm"
+              >
+                <FileText className="w-4 h-4 text-amber-400" />
+                <span>Export Report</span>
+              </button>
+            )}
 
             {/* Record Payment */}
-            <button
-              onClick={onOpenRecordPayment}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-md shadow-emerald-900/30 active:scale-95"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Record Payment</span>
-            </button>
+            {room && (
+              <button
+                onClick={onOpenRecordPayment}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-md shadow-emerald-900/30 active:scale-95"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Record Payment</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

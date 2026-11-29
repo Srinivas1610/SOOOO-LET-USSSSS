@@ -20,14 +20,14 @@ import {
 import {
   loadRoom,
   saveRoom,
-  createDefaultPresetRoom,
   getActiveRoomCode,
   decodeRoomFromUrlHash,
   encodeRoomToUrlHash,
 } from './utils/storage';
+import { PlusCircle, QrCode, Users, Upload } from 'lucide-react';
 
 export default function App() {
-  // Initialize Room from URL Hash, LocalStorage, or Default Preset Room
+  // Initialize Room from URL Hash or LocalStorage; otherwise start completely fresh (null)
   const [room, setRoom] = useState(() => {
     // 1. Try URL Hash first
     const fromHash = decodeRoomFromUrlHash();
@@ -43,10 +43,8 @@ export default function App() {
       if (saved) return saved;
     }
 
-    // 3. Fallback to default preset group (Mukund, Srinivas, Farhaan, Harshith)
-    const preset = createDefaultPresetRoom();
-    saveRoom(preset);
-    return preset;
+    // 3. Always start fresh for new users (no pre-added names or expenses)
+    return null;
   });
 
   // Modals state
@@ -75,8 +73,9 @@ export default function App() {
 
   // Compute live net balances and simplified debt settlement plan
   const { balances, isInvariantValid } = useMemo(() => {
+    if (!room) return { balances: [], isInvariantValid: true };
     return calculateNetBalances(room.members || [], room.entries || []);
-  }, [room.members, room.entries]);
+  }, [room]);
 
   const settlePlan = useMemo(() => {
     return calculateSimplifiedSettleUp(balances);
@@ -203,33 +202,71 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Top: Member Net Balance Cards */}
-        <MemberBalanceCards balances={balances} />
+        {!room ? (
+          <div className="max-w-xl mx-auto mt-10 bg-slate-900/90 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl space-y-6">
+            <div className="inline-flex h-16 w-16 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-black text-3xl">
+              P
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-extrabold text-white tracking-tight">
+                Welcome to PayUp<span className="text-emerald-400">Bro</span>
+              </h2>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Zero-backend expense splitting. Start a fresh room with your own group, or upload a QR screenshot to restore old data.
+              </p>
+            </div>
 
-        {/* 2-Column Responsive Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column (5 cols): Add Expense Panel */}
-          <div className="lg:col-span-5 space-y-6">
-            <AddExpensePanel
-              members={room.members || []}
-              onAddExpense={handleAddExpense}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsRoomManagerOpen(true)}
+                className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold text-sm shadow-lg shadow-emerald-950/40 transition flex items-center justify-center gap-2 active:scale-[0.99]"
+              >
+                <Users className="w-4 h-4" />
+                <span>Create Fresh Room</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsScanQrOpen(true)}
+                className="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-700 transition flex items-center justify-center gap-2 active:scale-[0.99]"
+              >
+                <Upload className="w-4 h-4 text-teal-400" />
+                <span>Load Old Data via QR</span>
+              </button>
+            </div>
           </div>
+        ) : (
+          <>
+            {/* Top: Member Net Balance Cards */}
+            <MemberBalanceCards balances={balances} />
 
-          {/* Right Column (7 cols): Settle-Up Plan & Ledger History */}
-          <div className="lg:col-span-7 space-y-6">
-            <SettleUpPanel
-              settlePlan={settlePlan}
-              onPreFillSettlement={handlePreFillSettlement}
-            />
+            {/* 2-Column Responsive Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column (5 cols): Add Expense Panel */}
+              <div className="lg:col-span-5 space-y-6">
+                <AddExpensePanel
+                  members={room.members || []}
+                  onAddExpense={handleAddExpense}
+                />
+              </div>
 
-            <LedgerHistory
-              entries={room.entries || []}
-              members={room.members || []}
-              onVoidEntry={handleVoidEntry}
-            />
-          </div>
-        </div>
+              {/* Right Column (7 cols): Settle-Up Plan & Ledger History */}
+              <div className="lg:col-span-7 space-y-6">
+                <SettleUpPanel
+                  settlePlan={settlePlan}
+                  onPreFillSettlement={handlePreFillSettlement}
+                />
+
+                <LedgerHistory
+                  entries={room.entries || []}
+                  members={room.members || []}
+                  onVoidEntry={handleVoidEntry}
+                />
+              </div>
+            </div>
+          </>
+        )}
       </main>
 
       {/* Footer */}
@@ -244,11 +281,12 @@ export default function App() {
         <RoomManagerModal
           currentRoom={room}
           onSelectRoom={handleSelectRoom}
+          onOpenLoadQr={() => setIsScanQrOpen(true)}
           onClose={() => setIsRoomManagerOpen(false)}
         />
       )}
 
-      {isShareQrOpen && (
+      {isShareQrOpen && room && (
         <ShareQrModal
           room={room}
           onClose={() => setIsShareQrOpen(false)}
@@ -259,11 +297,12 @@ export default function App() {
         <QrScannerModal
           currentRoom={room}
           onMergeSuccess={handleMergeSuccess}
+          onLoadRoom={handleSelectRoom}
           onClose={() => setIsScanQrOpen(false)}
         />
       )}
 
-      {isRecordPaymentOpen && (
+      {isRecordPaymentOpen && room && (
         <RecordPaymentModal
           members={room.members || []}
           preFillData={preFillPaymentData}
@@ -275,7 +314,7 @@ export default function App() {
         />
       )}
 
-      {isExportReportOpen && (
+      {isExportReportOpen && room && (
         <ExportReportModal
           room={room}
           balances={balances}
