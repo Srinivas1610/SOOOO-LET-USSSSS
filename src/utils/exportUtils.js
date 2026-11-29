@@ -106,7 +106,7 @@ export function generateMarkdownReport(room, balances, settlePlan) {
       ? `${formatIndianDate(dates[0])} to ${formatIndianDate(dates[dates.length - 1])}`
       : 'No expenses recorded yet';
 
-  let md = `# PayUpBro Financial Summary Report\n\n`;
+  let md = `# PayUpBruh Financial Summary Report\n\n`;
   md += `**Room Name:** ${room.name}  \n`;
   md += `**Room Code:** \`${room.code}\`  \n`;
   md += `**Generated At:** ${formatIndianDate(new Date())}  \n`;
@@ -227,7 +227,7 @@ export function generateMarkdownReport(room, balances, settlePlan) {
     }
   });
 
-  md += `\n---\n*Exported from PayUpBro — Zero-Backend Expense Splitting Web App*\n`;
+  md += `\n---\n*Exported from PayUpBruh — Zero-Backend Expense Splitting Web App*\n`;
   return md;
 }
 
@@ -243,7 +243,7 @@ export function generateCsvReport(room, balances, settlePlan) {
   const rows = [];
 
   // Section 1: Overview
-  rows.push(['PayUpBro Financial Summary']);
+  rows.push(['PayUpBruh Financial Summary']);
   rows.push(['Room Name', room.name]);
   rows.push(['Room Code', room.code]);
   rows.push(['Export Date', new Date().toISOString()]);

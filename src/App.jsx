@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Header from './components/Header';
 import MemberBalanceCards from './components/MemberBalanceCards';
 import AddExpensePanel from './components/AddExpensePanel';
@@ -18,32 +18,26 @@ import {
   calculateSimplifiedSettleUp,
 } from './utils/paiseMath';
 import {
-  loadRoom,
-  saveRoom,
-  getRoomsList,
-  purgeLegacyPresetRoom,
+  purgeAllSavedRooms,
   decodeRoomFromUrlHash,
-  encodeRoomToUrlHash,
 } from './utils/storage';
-import { Users, Upload, ArrowRight } from 'lucide-react';
+import { Users, Upload, QrCode } from 'lucide-react';
 
 export default function App() {
-  // Always purge any legacy mock preset rooms and start fresh unless a URL share hash is opened
+  // Always wipe any old saved rooms and start fresh unless a share link hash is opened
   const [room, setRoom] = useState(() => {
-    purgeLegacyPresetRoom();
+    purgeAllSavedRooms();
     const fromHash = decodeRoomFromUrlHash();
     if (fromHash) {
-      saveRoom(fromHash);
+      // Clean the URL bar back to https://srinivas1610.github.io/SOOOO-LET-USSSSS/
+      window.history.replaceState(null, '', window.location.pathname);
       return fromHash;
     }
     return null;
   });
 
-  const [savedRooms, setSavedRooms] = useState(() => getRoomsList());
-
   // Modals state
   const [isRoomManagerOpen, setIsRoomManagerOpen] = useState(false);
-  const [roomManagerInitialTab, setRoomManagerInitialTab] = useState('create');
   const [isShareQrOpen, setIsShareQrOpen] = useState(false);
   const [isScanQrOpen, setIsScanQrOpen] = useState(false);
   const [isExportReportOpen, setIsExportReportOpen] = useState(false);
@@ -55,16 +49,6 @@ export default function App() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3000);
   };
-
-  // Sync state changes to localStorage and URL hash when inside a room
-  useEffect(() => {
-    if (room && room.code) {
-      saveRoom(room);
-      setSavedRooms(getRoomsList());
-      const hash = encodeRoomToUrlHash(room);
-      window.history.replaceState(null, '', hash || `#room=${room.code}`);
-    }
-  }, [room]);
 
   // Compute live net balances and simplified debt settlement plan
   const { balances } = useMemo(() => {
@@ -147,26 +131,17 @@ export default function App() {
     showToast(`Voided entry ${entryId}`);
   };
 
-  // Handler: Select / Switch Room
-  const handleSelectRoom = (roomOrCode) => {
-    if (typeof roomOrCode === 'string') {
-      const loaded = loadRoom(roomOrCode);
-      if (loaded) {
-        setRoom(loaded);
-        showToast(`Opened room ${loaded.name}`);
-      }
-    } else if (roomOrCode && roomOrCode.code) {
-      setRoom(roomOrCode);
-      showToast(`Opened room ${roomOrCode.name}`);
+  // Handler: Open / Load Room
+  const handleSelectRoom = (newRoom) => {
+    if (newRoom && newRoom.code) {
+      setRoom(newRoom);
+      showToast(`Opened room ${newRoom.name}`);
     }
-    setSavedRooms(getRoomsList());
   };
 
   // Handler: Leave current room to return to Welcome screen
   const handleLeaveRoom = () => {
     setRoom(null);
-    setSavedRooms(getRoomsList());
-    window.history.replaceState(null, '', window.location.pathname);
   };
 
   // Handler: QR Merge Success
@@ -193,10 +168,7 @@ export default function App() {
       {/* Header */}
       <Header
         room={room}
-        onOpenRoomManager={() => {
-          setRoomManagerInitialTab(savedRooms.length > 0 ? 'list' : 'create');
-          setIsRoomManagerOpen(true);
-        }}
+        onOpenRoomManager={() => setIsRoomManagerOpen(true)}
         onLeaveRoom={handleLeaveRoom}
         onOpenShareQr={() => setIsShareQrOpen(true)}
         onOpenScanQr={() => setIsScanQrOpen(true)}
@@ -210,7 +182,7 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {!room ? (
-          <div className="max-w-xl mx-auto mt-6 space-y-6">
+          <div className="max-w-xl mx-auto mt-8 space-y-6">
             {/* Clean White Onboarding Card */}
             <div className="bg-white border border-slate-200/90 rounded-3xl p-8 text-center shadow-sm space-y-6">
               <div className="inline-flex h-14 w-14 rounded-2xl bg-emerald-600 items-center justify-center shadow-sm text-white font-black text-2xl">
@@ -218,20 +190,17 @@ export default function App() {
               </div>
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                  PayUp<span className="text-emerald-600">Bro</span>
+                  PayUp<span className="text-emerald-600">Bruh</span>
                 </h2>
                 <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
-                  Simple, zero-backend expense splitting. Create a fresh room for your group or upload a QR screenshot to load an existing room.
+                  Zero-backend, zero-storage expense splitting. Create a fresh room or upload a QR screenshot to load your old data.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setRoomManagerInitialTab('create');
-                    setIsRoomManagerOpen(true);
-                  }}
+                  onClick={() => setIsRoomManagerOpen(true)}
                   className="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.99]"
                 >
                   <Users className="w-4 h-4" />
@@ -247,35 +216,12 @@ export default function App() {
                   <span>Join / Load via QR</span>
                 </button>
               </div>
-            </div>
 
-            {/* Saved Rooms on this device (only if user has created/loaded rooms previously) */}
-            {savedRooms.length > 0 && (
-              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-sm space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Your Saved Rooms on This Device
-                </h3>
-                <div className="space-y-2">
-                  {savedRooms.map((r) => (
-                    <button
-                      key={r.code}
-                      onClick={() => handleSelectRoom(r.code)}
-                      className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 text-left transition group"
-                    >
-                      <div className="min-w-0 pr-3">
-                        <div className="font-semibold text-sm text-slate-900 truncate">
-                          {r.name}
-                        </div>
-                        <div className="text-xs font-mono text-slate-500 mt-0.5">
-                          {r.code} • {r.memberCount || 0} members • {r.entryCount || 0} entries
-                        </div>
-                      </div>
-                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0 transition" />
-                    </button>
-                  ))}
-                </div>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-400">
+                <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Your QR code is your save file — download it anytime before closing.</span>
               </div>
-            )}
+            </div>
           </div>
         ) : (
           <>
@@ -313,21 +259,16 @@ export default function App() {
       {/* Footer */}
       <footer className="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-400">
         <p>
-          <strong className="text-slate-600">PayUpBro</strong> — Zero-Backend Expense Splitting with Exact Paise Math & QR Sync.
+          <strong className="text-slate-600">PayUpBruh</strong> — Zero-Backend Expense Splitting with Exact Paise Math & QR Sync.
         </p>
       </footer>
 
       {/* Modals */}
       {isRoomManagerOpen && (
         <RoomManagerModal
-          currentRoom={room}
-          initialTab={roomManagerInitialTab}
           onSelectRoom={handleSelectRoom}
           onOpenLoadQr={() => setIsScanQrOpen(true)}
-          onClose={() => {
-            setIsRoomManagerOpen(false);
-            setSavedRooms(getRoomsList());
-          }}
+          onClose={() => setIsRoomManagerOpen(false)}
         />
       )}
 

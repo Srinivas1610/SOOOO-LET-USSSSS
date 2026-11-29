@@ -39,7 +39,7 @@ export default function Header({
               <button
                 type="button"
                 onClick={() => room && onLeaveRoom?.()}
-                title={room ? 'Back to Home / Switch Room' : 'PayUpBro'}
+                title={room ? 'Back to Home / Switch Room' : 'PayUpBruh'}
                 className="h-10 w-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center shadow-sm text-white font-black text-xl tracking-tight transition"
               >
                 P
@@ -47,7 +47,7 @@ export default function Header({
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                    PayUp<span className="text-emerald-600">Bro</span>
+                    PayUp<span className="text-emerald-600">Bruh</span>
                   </h1>
                   <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Zero Backend
@@ -104,7 +104,7 @@ export default function Header({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition font-medium shadow-xs"
             >
               <Users className="w-4 h-4 text-emerald-600" />
-              <span>Rooms</span>
+              <span>New Room</span>
             </button>
 
             {/* Share QR */}

@@ -46,7 +46,7 @@ export default function ShareQrModal({ room, onClose }) {
   const handleDownloadImage = () => {
     if (qrDataUrl) {
       const chunkSuffix = chunks.length > 1 ? `-part${activeChunkIndex + 1}-of-${chunks.length}` : '';
-      downloadDataUrl(qrDataUrl, `payupbro-${room.code}${chunkSuffix}.png`);
+      downloadDataUrl(qrDataUrl, `payupbruh-${room.code}${chunkSuffix}.png`);
     }
   };
 
@@ -125,7 +125,7 @@ export default function ShareQrModal({ room, onClose }) {
           ) : qrDataUrl ? (
             <img
               src={qrDataUrl}
-              alt="PayUpBro Room QR Code"
+              alt="PayUpBruh Room QR Code"
               className="w-64 h-64 object-contain rounded-lg bg-white p-2 border border-slate-200 shadow-xs"
             />
           ) : (

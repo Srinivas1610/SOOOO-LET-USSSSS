@@ -323,7 +323,7 @@ export default function LedgerHistory({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              In PayUpBro, entries are <strong>never hard-deleted</strong>. Voiding an entry reverses its financial impact on all balances while keeping an indelible audit log entry for the group.
+              In PayUpBruh, entries are <strong>never hard-deleted</strong>. Voiding an entry reverses its financial impact on all balances while keeping an indelible audit log entry for the group.
             </p>
 
             <div>

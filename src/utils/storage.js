@@ -1,11 +1,25 @@
 /**
- * storage.js - LocalStorage persistence, Room management, and URL hash sync
+ * storage.js - Ephemeral Room creation & URL/QR state encoding (no saved rooms in localStorage)
  */
 import LZString from 'lz-string';
 
-const STORAGE_PREFIX = 'piltwise_room_';
-const ROOM_LIST_KEY = 'piltwise_rooms_index';
-const ACTIVE_ROOM_KEY = 'piltwise_active_room_code';
+/**
+ * Wipe any legacy saved rooms from localStorage so the app always starts clean
+ */
+export function purgeAllSavedRooms() {
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('piltwise_') || key.startsWith('payupbro_') || key.startsWith('payupbruh_'))) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch (err) {
+    // ignore
+  }
+}
 
 /**
  * Generate random 4-digit room code e.g. ROOM-4829
@@ -25,26 +39,6 @@ export function generateMemberId(name) {
 }
 
 /**
- * Purges any legacy preset room (ROOM-4400) so no mock names/expenses ever appear
- */
-export function purgeLegacyPresetRoom() {
-  try {
-    const presetRaw = localStorage.getItem(STORAGE_PREFIX + 'ROOM-4400');
-    if (presetRaw) {
-      const parsed = JSON.parse(presetRaw);
-      if (parsed && parsed.isPreset) {
-        deleteRoom('ROOM-4400');
-        if (localStorage.getItem(ACTIVE_ROOM_KEY) === 'ROOM-4400') {
-          localStorage.removeItem(ACTIVE_ROOM_KEY);
-        }
-      }
-    }
-  } catch (err) {
-    // ignore
-  }
-}
-
-/**
  * Create a new custom room
  */
 export function createNewRoom(name, memberNames = []) {
@@ -58,7 +52,6 @@ export function createNewRoom(name, memberNames = []) {
   return {
     code,
     name: name.trim() || `Split Group (${code})`,
-    isPreset: false,
     createdAt: now,
     updatedAt: now,
     members,
@@ -69,106 +62,11 @@ export function createNewRoom(name, memberNames = []) {
 }
 
 /**
- * Save a room to localStorage and update rooms index
- */
-export function saveRoom(room) {
-  if (!room || !room.code) return;
-  try {
-    const updatedRoom = {
-      ...room,
-      updatedAt: new Date().toISOString(),
-    };
-    localStorage.setItem(STORAGE_PREFIX + room.code, JSON.stringify(updatedRoom));
-
-    // Update rooms index
-    const index = getRoomsList();
-    const existingIdx = index.findIndex((r) => r.code === room.code);
-    const roomMeta = {
-      code: room.code,
-      name: room.name,
-      updatedAt: updatedRoom.updatedAt,
-      memberCount: room.members.length,
-      entryCount: room.entries.length,
-    };
-    if (existingIdx >= 0) {
-      index[existingIdx] = roomMeta;
-    } else {
-      index.unshift(roomMeta);
-    }
-    localStorage.setItem(ROOM_LIST_KEY, JSON.stringify(index));
-    localStorage.setItem(ACTIVE_ROOM_KEY, room.code);
-  } catch (err) {
-    console.error('Failed to save room to localStorage:', err);
-  }
-}
-
-/**
- * Load a room by room code
- */
-export function loadRoom(code) {
-  if (!code) return null;
-  try {
-    const data = localStorage.getItem(STORAGE_PREFIX + code);
-    if (data) {
-      return JSON.parse(data);
-    }
-  } catch (err) {
-    console.error('Failed to load room:', err);
-  }
-  return null;
-}
-
-/**
- * Get list of all locally saved rooms
- */
-export function getRoomsList() {
-  try {
-    const raw = localStorage.getItem(ROOM_LIST_KEY);
-    if (raw) {
-      return JSON.parse(raw);
-    }
-  } catch (err) {
-    console.error('Failed to parse rooms list:', err);
-  }
-  return [];
-}
-
-/**
- * Delete a room from localStorage
- */
-export function deleteRoom(code) {
-  try {
-    localStorage.removeItem(STORAGE_PREFIX + code);
-    const list = getRoomsList().filter((r) => r.code !== code);
-    localStorage.setItem(ROOM_LIST_KEY, JSON.stringify(list));
-  } catch (err) {
-    console.error('Failed to delete room:', err);
-  }
-}
-
-/**
- * Get currently active room code from storage
- */
-export function getActiveRoomCode() {
-  return localStorage.getItem(ACTIVE_ROOM_KEY) || null;
-}
-
-/**
- * Set active room code in storage
- */
-export function setActiveRoomCode(code) {
-  if (code) {
-    localStorage.setItem(ACTIVE_ROOM_KEY, code);
-  }
-}
-
-/**
- * Encodes room state to URL hash
+ * Encodes room state to URL hash (used when copying a share link)
  */
 export function encodeRoomToUrlHash(room) {
   if (!room) return '';
   try {
-    // Only encode essential fields to keep URL compact
     const compactPayload = {
       c: room.code,
       n: room.name,
@@ -187,12 +85,12 @@ export function encodeRoomToUrlHash(room) {
 }
 
 /**
- * Decodes room state from URL hash if present
+ * Decodes room state from URL hash if a share link is opened
  */
 export function decodeRoomFromUrlHash() {
   try {
     const hash = window.location.hash;
-    if (!hash || !hash.includes('room=')) return null;
+    if (!hash || !hash.includes('data=')) return null;
 
     const params = new URLSearchParams(hash.replace(/^#/, ''));
     const code = params.get('room');
@@ -213,9 +111,6 @@ export function decodeRoomFromUrlHash() {
           updatedAt: new Date().toISOString(),
         };
       }
-    } else if (code) {
-      // Try loading from localStorage
-      return loadRoom(code);
     }
   } catch (err) {
     console.error('Failed to decode room from URL hash:', err);

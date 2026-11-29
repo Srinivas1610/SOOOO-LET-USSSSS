@@ -1,6 +1,6 @@
-# PayUpBro 💸
+# PayUpBruh 💸
 
-[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20PayUpBro-10b981?style=for-the-badge&logo=github)](https://srinivas1610.github.io/SOOOO-LET-USSSSS/)
+[![Live Web App](https://img.shields.io/badge/Live%20Web%20App-Open%20PayUpBruh-10b981?style=for-the-badge&logo=github)](https://srinivas1610.github.io/SOOOO-LET-USSSSS/)
 
 **🌐 Live Web App:** [https://srinivas1610.github.io/SOOOO-LET-USSSSS/](https://srinivas1610.github.io/SOOOO-LET-USSSSS/)
 
@@ -98,7 +98,7 @@ To deploy live on GitHub Pages:
 
 ## 🔒 Privacy & Security
 
-PayUpBro runs entirely in the browser:
+PayUpBruh runs entirely in the browser:
 - Zero backend servers or databases.
 - Your financial ledgers never leave your device unless you share your QR code or URL.
 - All QR decoding and compression happen locally in client JavaScript.

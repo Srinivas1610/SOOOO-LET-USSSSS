@@ -130,7 +130,7 @@ export async function createQrDataUrl(qrText, width = 450) {
 /**
  * Downloads a data URL as an image file
  */
-export function downloadDataUrl(dataUrl, filename = 'payupbro-room-qr.png') {
+export function downloadDataUrl(dataUrl, filename = 'payupbruh-room-qr.png') {
   const link = document.createElement('a');
   link.href = dataUrl;
   link.download = filename;
@@ -312,6 +312,6 @@ export function assembleQrPayload(qrStrings = []) {
 
   return {
     success: false,
-    error: 'The uploaded image does not appear to contain a valid PayUpBro QR code.',
+    error: 'The uploaded image does not appear to contain a valid PayUpBruh QR code.',
   };
 }
