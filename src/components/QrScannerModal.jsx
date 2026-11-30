@@ -6,6 +6,7 @@ import {
   FileImage,
   X,
   Users,
+  ClipboardPaste,
 } from 'lucide-react';
 import { decodeQrFromImageFile, assembleQrPayload } from '../utils/qrEngine';
 import { generateMergePreview, applyMerge } from '../utils/mergeEngine';
@@ -17,10 +18,27 @@ export default function QrScannerModal({
   onLoadRoom,
   onClose,
 }) {
+  const [inputMode, setInputMode] = useState('image'); // 'image' | 'paste'
+  const [pastedText, setPastedText] = useState('');
   const [isDecoding, setIsDecoding] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [decodedRoom, setDecodedRoom] = useState(null);
   const [mergePreview, setMergePreview] = useState(null);
+
+  const processDecodedStrings = (decodedStrings) => {
+    const assembled = assembleQrPayload(decodedStrings);
+    if (!assembled.success) {
+      setErrorMsg(assembled.error || 'Failed to read split data.');
+      return;
+    }
+
+    setDecodedRoom(assembled.room);
+
+    if (currentRoom) {
+      const preview = generateMergePreview(currentRoom, assembled.room);
+      setMergePreview(preview);
+    }
+  };
 
   const handleFileChange = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -42,30 +60,37 @@ export default function QrScannerModal({
       }
 
       if (decodedStrings.length === 0) {
-        setErrorMsg('Could not detect any QR code in the uploaded image(s). Please make sure the screenshot is clear and not cropped.');
+        setErrorMsg('Could not detect any QR code in the uploaded image(s). Make sure the QR code is clear and not cropped.');
         setIsDecoding(false);
         return;
       }
 
-      const assembled = assembleQrPayload(decodedStrings);
-      if (!assembled.success) {
-        setErrorMsg(assembled.error || 'Failed to assemble QR payload.');
-        setIsDecoding(false);
-        return;
-      }
-
-      setDecodedRoom(assembled.room);
-
-      if (currentRoom) {
-        const preview = generateMergePreview(currentRoom, assembled.room);
-        setMergePreview(preview);
-      }
+      processDecodedStrings(decodedStrings);
     } catch (err) {
       console.error('Error during QR decode:', err);
       setErrorMsg('Error processing images: ' + err.message);
     } finally {
       setIsDecoding(false);
     }
+  };
+
+  const handlePasteSubmit = (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setDecodedRoom(null);
+    setMergePreview(null);
+
+    const lines = pastedText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      setErrorMsg('Please paste QR data or a share link first.');
+      return;
+    }
+
+    processDecodedStrings(lines);
   };
 
   const handleApplyMerge = () => {
@@ -94,10 +119,10 @@ export default function QrScannerModal({
             </div>
             <div>
               <h3 className="font-bold text-base text-slate-900">
-                {currentRoom ? 'Upload & Merge QR Screenshot' : 'Load Room from QR'}
+                {currentRoom ? 'Merge Split QR or Data' : 'Load Split from QR'}
               </h3>
               <p className="text-xs text-slate-500">
-                In-browser QR screenshot decoder & smart deduplication
+                Upload QR screenshot(s) or paste QR data sent by a friend
               </p>
             </div>
           </div>
@@ -109,27 +134,78 @@ export default function QrScannerModal({
           </button>
         </div>
 
-        {/* Upload Dropzone */}
+        {/* Input Mode Selector & Upload / Paste */}
         {!decodedRoom && (
           <div className="space-y-4">
-            <label className="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50 hover:bg-emerald-50/30 transition group">
-              <div className="p-3 rounded-full bg-white border border-slate-200 group-hover:border-emerald-200 text-slate-400 group-hover:text-emerald-600 transition mb-3 shadow-2xs">
-                <FileImage className="w-7 h-7" />
-              </div>
-              <span className="text-sm font-semibold text-slate-800 text-center">
-                Select or drop QR screenshot(s)
-              </span>
-              <span className="text-xs text-slate-500 text-center mt-1">
-                Supports PNG, JPG, WEBP. Select multiple files for chunked QR codes.
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </label>
+            <div className="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode('image');
+                  setErrorMsg('');
+                }}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                  inputMode === 'image'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <FileImage className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Upload QR Image</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInputMode('paste');
+                  setErrorMsg('');
+                }}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+                  inputMode === 'paste'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <ClipboardPaste className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Paste QR Data / Link</span>
+              </button>
+            </div>
+
+            {inputMode === 'image' ? (
+              <label className="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-slate-50 hover:bg-emerald-50/30 transition group">
+                <div className="p-3 rounded-full bg-white border border-slate-200 group-hover:border-emerald-200 text-slate-400 group-hover:text-emerald-600 transition mb-3 shadow-2xs">
+                  <FileImage className="w-7 h-7" />
+                </div>
+                <span className="text-sm font-semibold text-slate-800 text-center">
+                  Select or drop QR screenshot(s)
+                </span>
+                <span className="text-xs text-slate-500 text-center mt-1">
+                  Supports PNG, JPG, WEBP. Select multiple files for multi-part QRs.
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </label>
+            ) : (
+              <form onSubmit={handlePasteSubmit} className="space-y-3">
+                <textarea
+                  rows={4}
+                  value={pastedText}
+                  onChange={(e) => setPastedText(e.target.value)}
+                  placeholder="Paste the PILTW:1/1:... QR data or the share link here..."
+                  className="w-full bg-slate-50 border border-slate-300 rounded-2xl p-3 text-xs font-mono text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition"
+                >
+                  Read Split Data
+                </button>
+              </form>
+            )}
 
             {isDecoding && (
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center gap-2 text-xs text-emerald-700 font-medium animate-pulse">
@@ -152,13 +228,12 @@ export default function QrScannerModal({
           <div className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-700 pb-2 border-b border-slate-200">
-                <span>Incoming Room: {mergePreview.incomingRoomName}</span>
+                <span>Incoming Split: {mergePreview.incomingRoomName}</span>
                 <span className="font-mono text-emerald-700">
                   {mergePreview.incomingRoomCode}
                 </span>
               </div>
 
-              {/* Statistics Grid */}
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200">
                   <div className="text-lg font-bold text-emerald-600 font-mono">
@@ -184,7 +259,7 @@ export default function QrScannerModal({
                 <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs flex items-center gap-2">
                   <Users className="w-4 h-4 shrink-0 text-indigo-600" />
                   <span>
-                    New members identified: <strong>{mergePreview.newMembersAdded.join(', ')}</strong>
+                    New people identified: <strong>{mergePreview.newMembersAdded.join(', ')}</strong>
                   </span>
                 </div>
               )}
@@ -198,7 +273,7 @@ export default function QrScannerModal({
               {mergePreview.newEntries.length > 0 && (
                 <div className="max-h-36 overflow-y-auto space-y-1 pr-1 text-xs">
                   <div className="text-[10px] uppercase font-semibold text-slate-400 tracking-wider">
-                    New Items to Import:
+                    New Items to Merge:
                   </div>
                   {mergePreview.newEntries.slice(0, 5).map((e, idx) => (
                     <div
@@ -231,7 +306,7 @@ export default function QrScannerModal({
                 }}
                 className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
               >
-                Upload Different
+                Try Another
               </button>
               {onLoadRoom && (
                 <button
@@ -239,7 +314,7 @@ export default function QrScannerModal({
                   onClick={handleLoadAsRoom}
                   className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-emerald-700 border border-emerald-300 transition"
                 >
-                  Open as Separate Room
+                  Open as Separate Split
                 </button>
               )}
               <button
@@ -248,13 +323,13 @@ export default function QrScannerModal({
                 disabled={!mergePreview.canMerge}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition disabled:opacity-50"
               >
-                Confirm & Apply Merge
+                Confirm & Merge
               </button>
             </div>
           </div>
         )}
 
-        {/* Fresh Load Preview (When no active room exists yet) */}
+        {/* Fresh Load Preview (When no active split exists yet) */}
         {decodedRoom && !mergePreview && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
@@ -267,7 +342,7 @@ export default function QrScannerModal({
                   <div className="text-lg font-bold text-emerald-600 font-mono">
                     {decodedRoom.members?.length || 0}
                   </div>
-                  <div className="text-[10px] text-slate-500 font-medium">Members</div>
+                  <div className="text-[10px] text-slate-500 font-medium">People</div>
                 </div>
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200">
                   <div className="text-lg font-bold text-teal-600 font-mono">
@@ -277,7 +352,7 @@ export default function QrScannerModal({
                 </div>
               </div>
               <div className="text-xs text-slate-500">
-                Members: <span className="text-slate-800 font-medium">{(decodedRoom.members || []).map((m) => m.name).join(', ')}</span>
+                People: <span className="text-slate-800 font-medium">{(decodedRoom.members || []).map((m) => m.name).join(', ')}</span>
               </div>
             </div>
 
@@ -287,14 +362,14 @@ export default function QrScannerModal({
                 onClick={() => setDecodedRoom(null)}
                 className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
               >
-                Upload Different Image
+                Try Another
               </button>
               <button
                 type="button"
                 onClick={handleLoadAsRoom}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
               >
-                Restore & Open Room
+                Load & Open Split
               </button>
             </div>
           </div>

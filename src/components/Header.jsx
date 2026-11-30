@@ -55,7 +55,7 @@ export default function Header({
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-xs text-slate-500 font-medium truncate max-w-[180px] sm:max-w-xs">
-                    {room?.name || 'Create or Join a Room'}
+                    {room?.name || 'No Saved Splits • Start Fresh'}
                   </span>
                   {room?.code && (
                     <button
@@ -104,7 +104,7 @@ export default function Header({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition font-medium shadow-xs"
             >
               <Users className="w-4 h-4 text-emerald-600" />
-              <span>New Room</span>
+              <span>New Split</span>
             </button>
 
             {/* Share QR */}

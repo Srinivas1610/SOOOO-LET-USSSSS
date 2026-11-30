@@ -56,10 +56,10 @@ export default function RoomManagerModal({
             </div>
             <div>
               <h3 className="font-bold text-base text-slate-900">
-                Create New Room
+                Create New Split
               </h3>
               <p className="text-xs text-slate-500">
-                Start a fresh room or restore one from a QR code
+                No saved splits — start fresh or restore via QR
               </p>
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function RoomManagerModal({
         <form onSubmit={handleCreateRoom} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
-              Room / Trip Name
+              Split / Group Name
             </label>
             <input
               type="text"
@@ -171,7 +171,7 @@ export default function RoomManagerModal({
             type="submit"
             className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition"
           >
-            Create & Launch Room
+            Create &amp; Launch Split
           </button>
         </form>
       </div>

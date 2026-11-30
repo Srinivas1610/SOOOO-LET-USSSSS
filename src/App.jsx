@@ -193,7 +193,7 @@ export default function App() {
                   PayUp<span className="text-emerald-600">Bruh</span>
                 </h2>
                 <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
-                  Zero-backend, zero-storage expense splitting. Create a fresh room or upload a QR screenshot to load your old data.
+                  No saved splits on any server. Start a fresh split for your group, or upload/paste a friend&apos;s QR to load &amp; add splits.
                 </p>
               </div>
 
@@ -204,7 +204,7 @@ export default function App() {
                   className="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.99]"
                 >
                   <Users className="w-4 h-4" />
-                  <span>Create New Room</span>
+                  <span>Create New Split</span>
                 </button>
 
                 <button
@@ -213,13 +213,13 @@ export default function App() {
                   className="py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-300 shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.99]"
                 >
                   <Upload className="w-4 h-4 text-emerald-600" />
-                  <span>Join / Load via QR</span>
+                  <span>Load Split via QR</span>
                 </button>
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-400">
                 <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Your QR code is your save file — download it anytime before closing.</span>
+                <span>Share QR with friends so they can add expenses &amp; send their QR back to merge.</span>
               </div>
             </div>
           </div>

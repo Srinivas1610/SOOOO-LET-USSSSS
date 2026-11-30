@@ -118,12 +118,175 @@ export function generateQrChunks(room) {
 export async function createQrDataUrl(qrText, width = 450) {
   return QRCode.toDataURL(qrText, {
     width,
-    margin: 2,
+    margin: 3,
     color: {
-      dark: '#020617', // high contrast slate-950
+      dark: '#020617',
       light: '#ffffff',
     },
     errorCorrectionLevel: 'M',
+  });
+}
+
+/**
+ * Helper to wrap canvas text into multiple lines
+ */
+function wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text || '').split(' ');
+  const lines = [];
+  let currentLine = '';
+
+  for (let i = 0; i < words.length; i++) {
+    const testLine = currentLine ? `${currentLine} ${words[i]}` : words[i];
+    if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+      lines.push(currentLine);
+      currentLine = words[i];
+    } else {
+      currentLine = testLine;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+  return lines;
+}
+
+/**
+ * Renders a human-readable, high-contrast QR card PNG containing:
+ * - App name (PayUpBruh) + Split Code + Part (if chunked)
+ * - Group Name
+ * - Member Names
+ * - Total Spend & Entry Count & Date
+ * - Crisp QR code with generous white quiet zone for jsQR decoding
+ */
+export async function createLabeledQrCardDataUrl(qrText, meta = {}) {
+  const {
+    roomName = 'Unnamed Split',
+    roomCode = 'ROOM-0000',
+    members = [],
+    entryCount = 0,
+    totalSpendFormatted = '₹0.00',
+    dateFormatted = '',
+    partIndex = 1,
+    partTotal = 1,
+  } = meta;
+
+  const qrSize = 380;
+  const qrDataUrl = await createQrDataUrl(qrText, qrSize);
+
+  return new Promise((resolve, reject) => {
+    const qrImg = new Image();
+    qrImg.onload = () => {
+      const cardWidth = 560;
+      const paddingX = 36;
+      const contentWidth = cardWidth - paddingX * 2;
+
+      const tempCanvas = document.createElement('canvas');
+      const tCtx = tempCanvas.getContext('2d');
+
+      // Measure wrapped title & members
+      tCtx.font = 'bold 24px Inter, system-ui, -apple-system, sans-serif';
+      const titleLines = wrapCanvasText(tCtx, roomName, contentWidth);
+
+      const membersText = `People: ${members.join(', ') || 'None'}`;
+      tCtx.font = '500 14px Inter, system-ui, -apple-system, sans-serif';
+      const memberLines = wrapCanvasText(tCtx, membersText, contentWidth);
+
+      const headerHeight = 68;
+      const titleHeight = titleLines.length * 30;
+      const membersHeight = memberLines.length * 20;
+      const statsHeight = 46;
+      const qrBoxHeight = qrSize + 24;
+      const footerHeight = 48;
+
+      const cardHeight =
+        headerHeight + titleHeight + 10 + membersHeight + 16 + statsHeight + 16 + qrBoxHeight + footerHeight;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cardWidth;
+      canvas.height = cardHeight;
+      const ctx = canvas.getContext('2d');
+
+      // 1. White Card Background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cardWidth, cardHeight);
+
+      // 2. Top Emerald Accent Bar
+      ctx.fillStyle = '#059669';
+      ctx.fillRect(0, 0, cardWidth, 8);
+
+      // 3. Header Row: PayUpBruh + Code + Part
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 18px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillText('PayUpBruh', paddingX, 44);
+
+      const badgeText =
+        partTotal > 1 ? `${roomCode}  •  Part ${partIndex}/${partTotal}` : roomCode;
+      ctx.font = '600 13px monospace';
+      const badgeWidth = ctx.measureText(badgeText).width + 20;
+      const badgeX = cardWidth - paddingX - badgeWidth;
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(badgeX, 24, badgeWidth, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#047857';
+      ctx.fillText(badgeText, badgeX + 10, 42);
+
+      // 4. Group Name
+      let y = headerHeight + 14;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px Inter, system-ui, -apple-system, sans-serif';
+      titleLines.forEach((line) => {
+        ctx.fillText(line, paddingX, y);
+        y += 30;
+      });
+
+      // 5. Group Members
+      y += 4;
+      ctx.fillStyle = '#475569';
+      ctx.font = '500 14px Inter, system-ui, -apple-system, sans-serif';
+      memberLines.forEach((line) => {
+        ctx.fillText(line, paddingX, y);
+        y += 20;
+      });
+
+      // 6. Stats Pill Box
+      y += 10;
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(paddingX, y, contentWidth, 38, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 13px Inter, system-ui, -apple-system, sans-serif';
+      const statsStr = `${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}   •   Total: ${totalSpendFormatted}${dateFormatted ? `   •   ${dateFormatted}` : ''}`;
+      ctx.fillText(statsStr, paddingX + 14, y + 24);
+
+      y += 52;
+
+      // 7. Crisp QR Code centered with white quiet zone
+      const qrX = (cardWidth - qrSize) / 2;
+      ctx.fillStyle = '#ffffff';
+      ctx.drawImage(qrImg, qrX, y, qrSize, qrSize);
+
+      y += qrSize + 24;
+
+      // 8. Footer Hint
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 12px Inter, system-ui, -apple-system, sans-serif';
+      const footerText = 'Upload screenshot at PayUpBruh to load or merge this split';
+      const fWidth = ctx.measureText(footerText).width;
+      ctx.fillText(footerText, (cardWidth - fWidth) / 2, y);
+
+      resolve(canvas.toDataURL('image/png'));
+    };
+    qrImg.onerror = (err) => reject(err);
+    qrImg.src = qrDataUrl;
   });
 }
 
